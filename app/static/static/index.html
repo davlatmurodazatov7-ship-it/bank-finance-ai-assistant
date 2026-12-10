@@ -1,0 +1,122 @@
+
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bank & Finance AI Assistant</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#101827;color:#fff}
+header{padding:24px;background:#172a46;text-align:center}
+header h1{color:#55b7ff}
+main{max-width:850px;margin:25px auto;padding:15px}
+.card{background:#1c2b42;padding:22px;border-radius:16px;margin-bottom:20px}
+button{background:#1685d9;color:white;border:0;padding:12px 20px;border-radius:9px;cursor:pointer}
+input,textarea,select{width:100%;padding:13px;margin:9px 0 16px;border-radius:8px;border:1px solid #49617e;background:#101d30;color:white}
+textarea{min-height:110px}
+.result{background:#102e49;padding:15px;border-radius:9px;white-space:pre-wrap;margin-top:15px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+nav button{flex:1}
+small{color:#b7c7dc}
+</style>
+</head>
+<body>
+<header>
+<h1>Bank & Finance AI</h1>
+<p>Intelligent Banking Assistant</p>
+<small>Uzbek | Русский | English</small>
+</header>
+<main>
+<nav>
+<button onclick="tab('chat')">AI Chat</button>
+<button onclick="tab('loan')">Credit</button>
+<button onclick="tab('deposit')">Deposit</button>
+</nav>
+
+<section class="card" id="chat">
+<h2>AI Financial Assistant</h2>
+<select id="lang">
+<option value="uz">O‘zbekcha</option>
+<option value="ru">Русский</option>
+<option value="en">English</option>
+</select>
+<textarea id="question" placeholder="Savolingizni yozing..."></textarea>
+<button onclick="ask()">Send message</button>
+<div id="answer" class="result"></div>
+</section>
+
+<section class="card" id="loan" hidden>
+<h2>Credit Calculator</h2>
+<input id="lp" type="number" placeholder="Kredit summasi">
+<input id="lr" type="number" placeholder="Yillik foiz (%)">
+<input id="lm" type="number" placeholder="Muddat (oy)">
+<button onclick="loan()">Calculate</button>
+<div id="lo" class="result"></div>
+</section>
+
+<section class="card" id="deposit" hidden>
+<h2>Deposit Calculator</h2>
+<input id="dp" type="number" placeholder="Omonat summasi">
+<input id="dr" type="number" placeholder="Yillik foiz (%)">
+<input id="dm" type="number" placeholder="Muddat (oy)">
+<button onclick="deposit()">Calculate</button>
+<div id="do" class="result"></div>
+</section>
+<p><small>Educational use only. Do not enter passwords, PINs, CVVs or SMS codes.</small></p>
+</main>
+<script>
+function tab(id){
+['chat','loan','deposit'].forEach(x=>{
+document.getElementById(x).hidden=x!==id;
+});
+}
+async function post(url,data){
+const r=await fetch(url,{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(data)
+});
+const d=await r.json();
+if(!r.ok)throw Error(d.detail||'Error');
+return d;
+}
+async function ask(){
+const answer=document.getElementById('answer');
+answer.textContent='Loading...';
+try{
+const d=await post('/api/chat',{
+message:document.getElementById('question').value,
+language:document.getElementById('lang').value
+});
+answer.textContent=d.answer;
+}catch(e){answer.textContent=e.message;}
+}
+async function loan(){
+try{
+const d=await post('/api/loan/calculate',{
+principal:Number(lp.value),
+annual_rate:Number(lr.value),
+months:Number(lm.value)
+});
+lo.textContent='Monthly payment: '+d.monthly_payment+
+'\nTotal payment: '+d.total_payment+
+'\nInterest: '+d.total_interest;
+}catch(e){lo.textContent=e.message;}
+}
+async function deposit(){
+try{
+const d=await post('/api/deposit/calculate',{
+principal:Number(dp.value),
+annual_rate:Number(dr.value),
+months:Number(dm.value),
+compound:true
+});
+document.getElementById('do').textContent=
+'Final amount: '+d.final_amount+
+'\nInterest earned: '+d.interest_earned;
+}catch(e){document.getElementById('do').textContent=e.message;}
+}
+</script>
+</body>
+</html>
